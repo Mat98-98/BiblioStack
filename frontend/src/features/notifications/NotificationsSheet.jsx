@@ -12,6 +12,7 @@ import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empt
 import { useMarkNotificationAsRead } from "@/features/notifications/useMarkNotificationAsRead.js";
 import { cn } from "@/lib/utils.js";
 import { safeFormat } from "@/lib/dateUtils.js";
+import NotificationDialog from "@/features/notifications/NotificationDialog.jsx";
 
 export default function NotificationSheet({
                                               open,
@@ -20,7 +21,8 @@ export default function NotificationSheet({
                                               isLoading,
                                               onNotificationRead
                                           }) {
-    const [expandedId, setExpandedId] = useState(null);
+    const [selectedNotification, setSelectedNotification] = useState(null);
+    const [dialogOpen, setDialogOpen] = useState(false);
     const [showBottomFade, setShowBottomFade] = useState(false);
     const scrollRef = useRef(null);
     const { markAsRead } = useMarkNotificationAsRead();
@@ -51,72 +53,70 @@ export default function NotificationSheet({
             });
         }
 
-        setExpandedId((prev) =>
-            prev === notification.id ? null : notification.id
-        );
+        setSelectedNotification(notification);
+        setDialogOpen(true);
     };
 
     return (
-        <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent side="right" className="flex flex-col p-0">
-                <SheetHeader className="px-4 pt-4">
-                    <SheetTitle className="text-xl pt-3">Notifiche</SheetTitle>
-                </SheetHeader>
+        <>
+            <Sheet open={open} onOpenChange={onOpenChange}>
+                <SheetContent side="right" className="flex flex-col p-0">
+                    <SheetHeader className="px-4 pt-4">
+                        <SheetTitle className="text-xl pt-3">Notifiche</SheetTitle>
+                    </SheetHeader>
 
-                {/* relative: fa da riferimento per la dissolvenza in overlay, che così non scorre col contenuto */}
-                <div className="relative flex-1 min-h-0">
-                    <div
-                        ref={scrollContainerRef}
-                        onScroll={updateFadeVisibility}
-                        className="h-full overflow-y-auto px-4 pt-2 pb-6"
-                    >
-                        {isLoading && (
-                            <div className="flex justify-center py-8">
-                                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                            </div>
-                        )}
+                    {/* relative: fa da riferimento per la dissolvenza in overlay, che così non scorre col contenuto */}
+                    <div className="relative flex-1 min-h-0">
+                        <div
+                            ref={scrollContainerRef}
+                            onScroll={updateFadeVisibility}
+                            className="h-full overflow-y-auto px-4 pt-2 pb-6"
+                        >
+                            {isLoading && (
+                                <div className="flex justify-center py-8">
+                                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                                </div>
+                            )}
 
-                        {!isLoading && notifications.length === 0 && (
-                            <Empty>
-                                <EmptyHeader>
-                                    <EmptyMedia variant="icon">
-                                        <BellOff />
-                                    </EmptyMedia>
-                                    <EmptyTitle>Nessuna notifica</EmptyTitle>
-                                </EmptyHeader>
-                            </Empty>
-                        )}
+                            {!isLoading && notifications.length === 0 && (
+                                <Empty>
+                                    <EmptyHeader>
+                                        <EmptyMedia variant="icon">
+                                            <BellOff />
+                                        </EmptyMedia>
+                                        <EmptyTitle>Nessuna notifica</EmptyTitle>
+                                    </EmptyHeader>
+                                </Empty>
+                            )}
 
-                        {!isLoading && notifications.length > 0 && (
-                            <ItemGroup>
-                                {notifications.map((notification) => {
-                                    const isUnread = !notification.readAt;
-                                    const isExpanded =
-                                        expandedId === notification.id;
+                            {!isLoading && notifications.length > 0 && (
+                                <ItemGroup>
+                                    {notifications.map((notification) => {
+                                        const isUnread = !notification.readAt;
 
-                                    return (
-                                        <Item
-                                            key={notification.id}
-                                            asChild
-                                            size="sm"
-                                            className={cn(
-                                                "cursor-pointer rounded-lg transition-colors hover:bg-muted",
-                                                isUnread && "bg-muted/60"
-                                            )}
-                                        >
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    handleClick(notification)
-                                                }
+                                        return (
+                                            <Item
+                                                key={notification.id}
+                                                asChild
+                                                size="sm"
+                                                className={cn(
+                                                    "cursor-pointer rounded-lg transition-colors hover:bg-muted",
+                                                    isUnread && "bg-muted/60"
+                                                )}
                                             >
-                                                <ItemContent>
-                                                    <ItemTitle
-                                                        className={cn(
-                                                            isUnread &&
-                                                            "font-semibold"
-                                                        )}
-                                                    >
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        handleClick(notification)
+                                                    }
+                                                >
+                                                    <ItemContent>
+                                                        <ItemTitle
+                                                            className={cn(
+                                                                isUnread &&
+                                                                "font-semibold"
+                                                            )}
+                                                        >
                                                         <span className="flex items-center gap-2">
                                                             {notification.title}
 
@@ -127,37 +127,38 @@ export default function NotificationSheet({
                                                                 />
                                                             )}
                                                         </span>
-                                                    </ItemTitle>
+                                                        </ItemTitle>
 
-                                                    <ItemDescription
-                                                        className={cn(
-                                                            "mt-1",
-                                                            !isExpanded &&
-                                                            "line-clamp-2"
-                                                        )}
-                                                    >
-                                                        {notification.message}
-                                                    </ItemDescription>
+                                                        <ItemDescription className="mt-1 line-clamp-2">
+                                                            {notification.message}
+                                                        </ItemDescription>
 
-                                                    <span className="mt-1 text-xs text-muted-foreground/70">
+                                                        <span className="mt-1 text-xs text-muted-foreground/70">
                                                         {safeFormat(
                                                             notification.createdAt
                                                         )}
                                                     </span>
-                                                </ItemContent>
-                                            </button>
-                                        </Item>
-                                    )
-                                })}
-                            </ItemGroup>
+                                                    </ItemContent>
+                                                </button>
+                                            </Item>
+                                        )
+                                    })}
+                                </ItemGroup>
+                            )}
+                        </div>
+
+                        {showBottomFade && (
+                            <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-10 bg-linear-to-t from-background to-transparent" />
                         )}
                     </div>
+                </SheetContent>
+            </Sheet>
 
-                    {showBottomFade && (
-                        <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-10 bg-linear-to-t from-background to-transparent" />
-                    )}
-                </div>
-            </SheetContent>
-        </Sheet>
+            <NotificationDialog
+                open={dialogOpen}
+                onOpenChange={setDialogOpen}
+                notification={selectedNotification}
+            />
+        </>
     )
 }
