@@ -38,5 +38,14 @@ export const notificationController = {
         } catch (error) {
             next(error);
         }
-    }
+    },
+
+    markAllAsRead: async (req, res, next) => {
+        try {
+            const updatedNotifications = await notificationService.markAllAsRead(req.user);
+            res.json(updatedNotifications);
+        } catch (error) {
+            next(error);
+        }
+    },
 }

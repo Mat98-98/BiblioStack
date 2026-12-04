@@ -13,6 +13,10 @@ router.get("/", verifyUser, notificationController.getPreview);
 // GET /notifications/:id
 router.get("/:id", verifyUser, notificationController.getById);
 
+
+// PATCH /notifications/read-all
+router.patch("/read-all", verifyUser, notificationController.markAllAsRead);
+
 // PATCH /notifications/:id/read
 router.patch("/:id/read", verifyUser, notificationController.markAsRead);
 

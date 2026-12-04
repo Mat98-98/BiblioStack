@@ -70,5 +70,12 @@ export const notificationService = {
         const [updatedNotification] = await notificationRepository.markAsRead(id, requestingUser.id, now);
 
         return updatedNotification;
+    },
+
+    markAllAsRead: async (requestingUser) => {
+        const now = new Date();
+        const updated = await notificationRepository.markAllAsRead(requestingUser.id, now);
+
+        return { updated: updated.length };
     }
 }

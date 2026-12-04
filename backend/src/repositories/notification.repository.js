@@ -1,7 +1,6 @@
 import { db } from "../db/connection.js";
 import { notifications } from "../db/schema.js";
-import {and, eq, isNotNull, isNull, gte, or, desc} from "drizzle-orm";
-import {logger} from "../config/logger.config.js";
+import { and, eq, isNotNull, isNull, gte, or, desc } from "drizzle-orm";
 
 
 export const notificationRepository = {
@@ -60,6 +59,15 @@ export const notificationRepository = {
                 eq(notifications.id, id),
                 eq(notifications.userId, userId),
                 isNull(notifications.readAt))).returning(),
+
+    markAllAsRead: async (userId, readAt) =>
+        await db
+            .update(notifications)
+            .set({ readAt: readAt})
+            .where(and(
+                eq(notifications.userId, userId),
+                isNull(notifications.readAt)))
+            .returning({ id: notifications.id }),
 
     deleteAllByUserId: async (userId, tx = db) =>
         await tx.delete(notifications).where(eq(notifications.userId, userId))
